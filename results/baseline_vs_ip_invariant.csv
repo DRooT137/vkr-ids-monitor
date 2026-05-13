@@ -1,0 +1,5 @@
+,F1_baseline,F1_ip_invariant,F1_изменение,AUC_baseline,AUC_ip_invariant
+Random Forest,0.9999,0.9999,0.0,1.0,1.0
+XGBoost,1.0,0.9999,-0.0001,1.0,1.0
+Autoencoder,0.6479,0.6451,-0.0028,0.7033,0.7568
+LSTM,0.9871,0.9889,0.0018,0.9717,0.9853

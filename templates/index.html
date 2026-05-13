@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ IDS Monitor — Live Traffic Analysis</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- HEADER -->
+    <header>
+        <div class="brand">
+            <span class="logo">🛡️</span>
+            <div>
+                <h1>IDS Monitor</h1>
+                <p class="subtitle">Обнаружение аномалий в сетевом трафике · ВКР</p>
+            </div>
+        </div>
+        <div class="status-badges">
+            <span id="badge-scapy" class="badge">Scapy: ...</span>
+            <span id="badge-root" class="badge">Root: ...</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- SIDEBAR -->
+        <aside>
+            <h3>⚙️ Режим работы</h3>
+            <nav class="tabs">
+                <button class="tab active" data-tab="live">🌐 Live Capture</button>
+                <button class="tab" data-tab="sim">📊 Симуляция</button>
+                <button class="tab" data-tab="upload">📁 Загрузка файла</button>
+                <button class="tab" data-tab="compare">🔬 Сравнение</button>
+            </nav>
+
+            <h3>🤖 Модели</h3>
+            <div class="models-list">
+                <label><input type="checkbox" id="model-rf"   checked> Random Forest</label>
+                <label><input type="checkbox" id="model-xgb"  checked> XGBoost</label>
+                <label><input type="checkbox" id="model-ae"   checked> Autoencoder</label>
+                <label><input type="checkbox" id="model-lstm" checked> LSTM</label>
+            </div>
+
+            <div class="info-panel">
+                <p>Признаков: <span id="info-features">—</span></p>
+                <p>AE threshold: <span id="info-ae-thr">—</span></p>
+                <p>LSTM threshold: <span id="info-lstm-thr">—</span></p>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main>
+            <!-- LIVE CAPTURE TAB -->
+            <section id="tab-live" class="tab-content active">
+                <h2>🌐 Захват трафика в реальном времени</h2>
+                <div id="live-warning" class="alert hidden"></div>
+
+                <div class="controls">
+                    <select id="interface-select" class="select">
+                        <option value="all">Все интерфейсы</option>
+                    </select>
+                    <button id="btn-live-start" class="btn btn-primary">▶️ Старт</button>
+                    <button id="btn-live-stop" class="btn btn-danger" disabled>⏹ Стоп</button>
+                    <span id="live-status" class="status-indicator"></span>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card">
+                        <div class="metric-label">🔗 Потоков</div>
+                        <div class="metric-value" id="live-flows">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">📦 Пакетов</div>
+                        <div class="metric-value" id="live-packets">0</div>
+                    </div>
+                    <div class="metric-card metric-danger">
+                        <div class="metric-label">🚨 Атак</div>
+                        <div class="metric-value" id="live-attacks">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">📈 % атак</div>
+                        <div class="metric-value" id="live-rate">0.0%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">⚡ Активных</div>
+                        <div class="metric-value" id="live-active">0</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <canvas id="live-chart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="live-pie"></canvas>
+                    </div>
+                </div>
+
+                <h3>🚨 Последние потоки</h3>
+                <div class="table-container">
+                    <table id="live-table">
+                        <thead>
+                            <tr>
+                                <th>Время</th><th>Источник</th><th>Назначение</th>
+                                <th>Proto</th><th>RF</th><th>XGB</th>
+                                <th>AE</th><th>LSTM</th><th>Ансамбль</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SIMULATION TAB -->
+            <section id="tab-sim" class="tab-content">
+                <h2>📊 Симуляция трафика</h2>
+
+                <div class="controls">
+                    <label>Записей за шаг:
+                        <input type="number" id="sim-batch" value="10" min="1" max="100">
+                    </label>
+                    <button id="btn-sim-start" class="btn btn-primary">▶️ Старт</button>
+                    <button id="btn-sim-stop" class="btn btn-danger" disabled>⏸ Стоп</button>
+                    <button id="btn-sim-reset" class="btn btn-secondary">🔄 Сброс</button>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card">
+                        <div class="metric-label">📦 Всего</div>
+                        <div class="metric-value" id="sim-total">0</div>
+                    </div>
+                    <div class="metric-card metric-danger">
+                        <div class="metric-label">🚨 Атак</div>
+                        <div class="metric-value" id="sim-attacks">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">📈 % атак</div>
+                        <div class="metric-value" id="sim-rate">0.0%</div>
+                    </div>
+                    <div class="metric-card metric-warning">
+                        <div class="metric-label">⚠️ FPR</div>
+                        <div class="metric-value" id="sim-fpr">0.0%</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <canvas id="sim-chart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="sim-pie"></canvas>
+                    </div>
+                </div>
+
+                <h3>🚨 События</h3>
+                <div class="table-container">
+                    <table id="sim-table">
+                        <thead>
+                            <tr>
+                                <th>Время</th><th>Истина</th><th>RF</th>
+                                <th>XGB</th><th>AE</th><th>LSTM</th><th>Ансамбль</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- UPLOAD TAB -->
+            <section id="tab-upload" class="tab-content">
+                <h2>📁 Анализ CSV-файла</h2>
+                <p class="info">💡 Файл должен содержать признаки совместимые с CICIDS 2018
+                   (<span id="upload-features-count">—</span> столбцов)</p>
+
+                <div class="upload-zone">
+                    <input type="file" id="csv-file" accept=".csv">
+                    <button id="btn-upload" class="btn btn-primary">🚀 Загрузить и проанализировать</button>
+                </div>
+
+                <div id="upload-results" class="hidden">
+                    <h3>📊 Результаты по моделям</h3>
+                    <div class="metrics" id="upload-models"></div>
+
+                    <h3>🎯 Решение ансамбля</h3>
+                    <div class="metrics">
+                        <div class="metric-card">
+                            <div class="metric-label">Всего записей</div>
+                            <div class="metric-value" id="upload-total">0</div>
+                        </div>
+                        <div class="metric-card metric-danger">
+                            <div class="metric-label">Аномалий</div>
+                            <div class="metric-value" id="upload-attacks">0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">% аномалий</div>
+                            <div class="metric-value" id="upload-percent">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COMPARE TAB -->
+            <section id="tab-compare" class="tab-content">
+                <h2>🔬 Сравнение моделей</h2>
+
+                <div class="controls">
+                    <label>Тестовых записей:
+                        <input type="number" id="compare-n" value="1000" min="100" max="10000">
+                    </label>
+                    <button id="btn-compare" class="btn btn-primary">🚀 Запустить</button>
+                </div>
+
+                <div id="compare-results" class="hidden">
+                    <div class="table-container">
+                        <table id="compare-table">
+                            <thead>
+                                <tr><th>Модель</th><th>F1-score</th><th>ROC-AUC</th><th>FPR</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <div class="charts-row">
+                        <div class="chart-container">
+                            <canvas id="compare-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <footer>
+        🛡️ IDS Monitor · Дипломная работа · Data Science PRO · Cybersecurity
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

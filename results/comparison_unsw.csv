@@ -1,0 +1,5 @@
+,F1-score,ROC-AUC,False Positive Rate
+Random Forest,0.9557,0.9992,0.0172
+XGBoost,0.967,0.9992,0.0113
+Autoencoder,0.6756,0.9403,0.1374
+LSTM,0.8484,0.9515,0.0309

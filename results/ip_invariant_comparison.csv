@@ -1,0 +1,5 @@
+,F1-score,ROC-AUC,FPR
+Random Forest,0.9999,1.0,0.0001
+XGBoost,0.9999,1.0,0.0004
+Autoencoder,0.6451,0.7568,0.1464
+LSTM,0.9889,0.9853,0.0624
